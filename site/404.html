@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found | Dmdesign</title>
+<meta name="robots" content="noindex">
+<style>
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #000; color: #fff; font: 18px Arial, sans-serif; text-align: center; }
+  h1 { font-size: 40px; margin: 0 0 12px; } a { color: #ED1566; }
+</style>
+</head>
+<body>
+<div><h1>Oops!</h1><p>This page doesn't exist (anymore).</p><p><a id="home" href="/">Go to the homepage</a></p></div>
+<script>
+  // also works while the site is served from the temporary github.io/daniellemaatdesign/ address
+  if (location.pathname.indexOf('/daniellemaatdesign/') === 0) document.getElementById('home').href = '/daniellemaatdesign/';
+</script>
+</body>
+</html>
