@@ -48,8 +48,11 @@
   function layout() {
     root.style.setProperty('--z', Math.min(window.innerWidth, 999) / 320);
     var vis = mq.matches ? '.lay-m' : '.lay-d';
-    // hand-built pages (POLDERS): a video shown on the computer layout only is not downloaded on a phone
-    if (!mq.matches) doc.querySelectorAll('.desktop-only video[data-src]').forEach(function (v) { if (!v.getAttribute('src')) { v.src = v.getAttribute('data-src'); var p = v.play(); if (p && p.catch) p.catch(function () {}); } });
+    // hand-built pages (POLDERS): the video, one element for both layouts, loads like the others: on a phone only near the screen
+    doc.querySelectorAll('main:not(.gen) video[data-src]').forEach(function (v) {
+      if (mq.matches && vio) { if (!v._io) { v._io = true; vio.observe(v); } return; }
+      if (!v.getAttribute('src')) { v.src = v.getAttribute('data-src'); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    });
     doc.querySelectorAll(vis + ' video[data-src]').forEach(function (v) {
       if (mq.matches && vio) { if (!v._io) { v._io = true; vio.observe(v); } return; }
       if (!v.getAttribute('src')) { v.src = v.getAttribute('data-src'); if (v.autoplay) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
@@ -65,10 +68,43 @@
   layout();
   window.addEventListener('resize', layout);
 
+  // ---- videos whose sound matters (Audio Design): they start muted (browsers only autoplay muted video); a button turns the
+  //      sound on and off. Turning it on is a tap/click, which every browser (iOS included) accepts for playing with sound. ----
+  doc.querySelectorAll('video[data-sound]').forEach(function (v) {
+    var w = doc.createElement('div'), b = doc.createElement('button');
+    w.className = 'n vsnd';
+    ['--x', '--y', '--w', '--h'].forEach(function (k) { w.style.setProperty(k, v.style.getPropertyValue(k)); });
+    b.type = 'button'; b.className = 'vsnd-b'; b.setAttribute('aria-pressed', 'false'); b.textContent = 'Sound on';
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (!v.getAttribute('src') && v.getAttribute('data-src')) v.src = v.getAttribute('data-src');
+      var on = v.muted;
+      v.muted = !on; v.defaultMuted = !on;
+      if (on) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      b.textContent = on ? 'Sound off' : 'Sound on'; b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    w.appendChild(b); v.parentNode.insertBefore(w, v.nextSibling);
+  });
+  // ---- Before/After pictures on phones (.ba, built by the generator): a tap switches the picture, the caption follows ----
+  doc.querySelectorAll('.ba').forEach(function (b) {
+    function flip() { var on = b.classList.toggle('on'); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    b.addEventListener('click', flip);
+    b.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  });
   // ---- slider galleries ----
   doc.querySelectorAll('.gal.slider').forEach(function (g) {
     var inner = g.querySelector('.gal-in');
-    function step(dir) { inner.scrollBy({ left: dir * inner.clientWidth * 0.8, behavior: 'smooth' }); }
+    // an arrow brings the next picture that is not yet completely in view to the left edge (Next), or the picture before the
+    // first complete one (Previous): every picture can be seen whole, whatever its width
+    function step(dir) {
+      var ir = inner.getBoundingClientRect(), f = inner.clientWidth / (ir.width || 1), sl = inner.scrollLeft, target = null;
+      var items = [].slice.call(g.querySelectorAll('.gi')).map(function (e) { var r = e.getBoundingClientRect(); return { l: sl + (r.left - ir.left) * f, r: sl + (r.right - ir.left) * f }; });
+      // mosaics are not in left-to-right order: take the nearest picture by position
+      if (dir > 0) { for (var i = 0; i < items.length; i++) if (items[i].l > sl + 1 && items[i].r > sl + inner.clientWidth + 1 && (target === null || items[i].l < target)) target = items[i].l; }
+      else { for (var k = 0; k < items.length; k++) if (items[k].l < sl - 1 && (target === null || items[k].l > target)) target = items[k].l; }
+      if (target === null) target = dir > 0 ? inner.scrollWidth : 0;
+      inner.scrollTo({ left: target, behavior: 'smooth' });
+    }
     g.querySelector('.gal-prev').addEventListener('click', function () { step(-1); });
     g.querySelector('.gal-next').addEventListener('click', function () { step(1); });
   });
@@ -378,29 +414,30 @@
     pxUpdate();
   }
 
-  // ---- Gallery: a framed artwork rocks gently when the pointer reaches it (or on a tap), like a picture nudged on its nail:
-  //      the frame (.frm) and the pictures inside it turn together around a point just above the frame, then settle ----
+  // ---- Gallery: a framed artwork rocks gently when the pointer reaches it (or on a tap), like a picture nudged on its nail.
+  //      The frame (.frm) and the pictures inside it are moved into one container (.frm-g) and only that container turns,
+  //      around a point just above the frame, so frame and artwork always move as one object (desktop and phone) ----
   if (!reduceMotion.matches) doc.querySelectorAll('.frm').forEach(function (frm) {
-    var layer = frm.closest('.lay'); if (!layer) return;
+    var box = frm.parentNode; if (!frm.closest('.lay')) return;
     var fw = num(frm, '--w'), fh = num(frm, '--h'), fx = num(frm, '--x'), fy = num(frm, '--y'), a = deg(frm) * Math.PI / 180;
     var W = Math.abs(fw * Math.cos(a)) + Math.abs(fh * Math.sin(a)), H = Math.abs(fw * Math.sin(a)) + Math.abs(fh * Math.cos(a));
     var cx = fx + fw / 2, cy = fy + fh / 2, nail = { x: cx, y: cy - H / 2 - 8 };
-    // the artwork and its backing: elements whose centre lies inside the frame's outline
+    // the artwork and its backing: elements beside the frame (same parent) whose centre lies inside the frame's outline
     var parts = [frm];
-    layer.querySelectorAll(':scope > .n:not(.f):not(.frm)').forEach(function (e) {
+    box.querySelectorAll(':scope > .n:not(.f):not(.frm)').forEach(function (e) {
       var ex = num(e, '--x') + num(e, '--w') / 2, ey = num(e, '--y') + num(e, '--h') / 2;
       if (Math.abs(ex - cx) < W / 2 && Math.abs(ey - cy) < H / 2) parts.push(e);
     });
+    parts.sort(function (p, q) { return p.compareDocumentPosition(q) & 4 ? -1 : 1; });   // document order keeps the stacking
+    var g = doc.createElement('div'); g.className = 'frm-g';
+    box.insertBefore(g, parts[0]); parts.forEach(function (e) { g.appendChild(e); });
+    // same box as the parent, so the parts keep their places; the turning point in the parent's coordinates
+    g.style.transformOrigin = (box.classList.contains('lay-d') ? 'calc(50% + ' + nail.x + 'px)' : nail.x + 'px') + ' ' + nail.y + 'px';
     var busy = false, steps = [[0, 0], [0.16, 2.2], [0.36, -1.6], [0.55, 1], [0.72, -0.5], [0.87, 0.2], [1, 0]];
     function wobble() {
       if (busy) return; busy = true;
-      var done = 0;
-      parts.forEach(function (e) {
-        var base = e.style.transform || '';
-        var frames = steps.map(function (s) { return { offset: s[0], easing: 'ease-in-out', transform: aroundPoint(e, nail.x, nail.y, { r: s[1] }, false) + ' ' + base }; });
-        var an = e.animate(frames, { duration: 1300 });
-        an.onfinish = an.oncancel = function () { if (++done === parts.length) busy = false; };
-      });
+      var an = g.animate(steps.map(function (s) { return { offset: s[0], easing: 'ease-in-out', transform: 'rotate(' + s[1] + 'deg)' }; }), { duration: 1300 });
+      an.onfinish = an.oncancel = function () { busy = false; };
     }
     parts.forEach(function (e) {
       e.addEventListener('pointerenter', function (ev) { if (ev.pointerType !== 'touch') wobble(); });
