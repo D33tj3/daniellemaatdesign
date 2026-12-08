@@ -382,7 +382,7 @@
     });
   });
 
-  // ---- footer: "Copy e-mail address" (for visitors without an e-mail app; E-MAIL ME itself is a mailto: link) ----
+  // ---- footer: "Copy e-mail address" (for visitors without an e-mail app; E-MAIL ME is a plain label) ----
   doc.querySelectorAll('.ft-copy').forEach(function (b) {
     var label = b.textContent, t;
     function done(ok) {

@@ -104,8 +104,8 @@ h1, h2, h3, h4, h5, h6, p, figure { margin: 0; }
 .ft-copy:hover { opacity: 1; }
 .ft-copy:focus-visible { outline: 2px solid #116DFF; outline-offset: 2px; }
 .btn-mail { display: inline-block; background: var(--pink); color: #fff; border-radius: 20px; box-shadow: 0 4px 0 rgba(228, 50, 146, .5);
-            font-family: 'Special Elite', monospace; font-size: 32px; line-height: 44px; padding: 0 28px; text-decoration: none; }
-.btn-mail:hover { filter: brightness(1.1); }
+            font-family: 'Special Elite', monospace; font-size: 32px; line-height: 44px; padding: 0 28px; text-decoration: none; cursor: default; }
+/* E-MAIL ME is a label, not a link (owner's request 2026-12-08): no hover effect; the address and Copy button below do the work */
 .ft-deco { height: auto; }
 .ft-torn { --eh: 83; --ehm: 30; z-index: 3; }
 
@@ -139,6 +139,8 @@ h1, h2, h3, h4, h5, h6, p, figure { margin: 0; }
 .home-hero { background: #f2f2f2; }
 .home-swoosh { --eh: 460; --ehm: 110; }
 .home-portrait { height: auto; z-index: 1 !important; }
+/* desktop: Wix's 435x596 box, filled like Wix does (the file is a little wider: height:auto left a 4px strip under the photo) */
+@media (min-width: 1000px) { .home-portrait { height: 596px; object-fit: cover; } }
 @media (max-width: 999px) {
   .home-hero .stage { padding-top: 20px; }
   .home-hero .rt + .rt { margin-top: calc(var(--my, 10) * 1px); }
