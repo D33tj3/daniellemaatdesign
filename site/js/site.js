@@ -14,19 +14,52 @@
     close.addEventListener('click', function () { setMenu(false); });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape' && doc.body.classList.contains('menu-open')) setMenu(false); });
   }
+  // phone menu: the arrow next to Games shows the game pages (open from the start on a game page)
+  doc.querySelectorAll('.sub-toggle').forEach(function (t) {
+    var li = t.parentNode;
+    function setSub(open) { li.classList.toggle('open', open); t.setAttribute('aria-expanded', open ? 'true' : 'false'); }
+    t.addEventListener('click', function () { setSub(!li.classList.contains('open')); });
+    if (li.querySelector('.sub a[aria-current="page"]')) setSub(true);
+  });
 
   // ---- generated pages: the 320 px mobile canvas is zoomed to the screen width (as Wix does);
   //      only videos of the visible layout get their source, so hidden ones never download ----
   var mq = window.matchMedia('(max-width: 999px)');
+  // phone: a video loads and plays only while it is (nearly) on screen, and pauses when it leaves (saves data and battery);
+  // iOS plays a video inline without a tap only when it is muted and playsinline. If autoplay is refused anyway (Low Power
+  // Mode, data saver), a play button appears over the video.
+  var vio = ('IntersectionObserver' in window) ? new IntersectionObserver(function (es) {
+    es.forEach(function (e) { var v = e.target; if (e.isIntersecting) playVideo(v); else if (v.getAttribute('src') && !v.paused) v.pause(); });
+  }, { rootMargin: '200px 0px' }) : null;
+  function playVideo(v) {
+    if (!v.getAttribute('src')) v.src = v.getAttribute('data-src');
+    if (!v.autoplay) return;
+    v.muted = true; v.defaultMuted = true; v.playsInline = true;
+    var p = v.play(); if (p && p.then) p.then(function () { if (v._pb) { v._pb.remove(); v._pb = null; } }, function () { if (mq.matches) playButton(v); });
+  }
+  function playButton(v) {
+    if (v._pb) return;
+    var b = doc.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Play video');
+    if (v.classList.contains('n')) { b.className = 'n vplay'; b.setAttribute('style', v.getAttribute('style')); v.parentNode.insertBefore(b, v.nextSibling); }
+    else { b.className = 'vplay'; v.parentNode.appendChild(b); }
+    b.addEventListener('click', function () { var p = v.play(); if (p && p.then) p.then(function () { b.remove(); v._pb = null; }, function () {}); else { b.remove(); v._pb = null; } });
+    v._pb = b;
+  }
   function layout() {
     root.style.setProperty('--z', Math.min(window.innerWidth, 999) / 320);
     var vis = mq.matches ? '.lay-m' : '.lay-d';
+    // hand-built pages (POLDERS): a video shown on the computer layout only is not downloaded on a phone
+    if (!mq.matches) doc.querySelectorAll('.desktop-only video[data-src]').forEach(function (v) { if (!v.getAttribute('src')) { v.src = v.getAttribute('data-src'); var p = v.play(); if (p && p.catch) p.catch(function () {}); } });
     doc.querySelectorAll(vis + ' video[data-src]').forEach(function (v) {
+      if (mq.matches && vio) { if (!v._io) { v._io = true; vio.observe(v); } return; }
       if (!v.getAttribute('src')) { v.src = v.getAttribute('data-src'); if (v.autoplay) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
     });
     doc.querySelectorAll('.lb-box').forEach(function (b) {
       var w = parseFloat(b.style.width) || 1, h = parseFloat(b.style.height) || 1;
-      b.style.setProperty('--lbz', Math.min(1, (window.innerWidth - 16) / w, (window.innerHeight - 70) / h));
+      // phone: a wide desktop lightbox becomes a column (css .lb-stack) instead of being shrunk to unreadable size
+      var stack = mq.matches && w > 700;
+      b.classList.toggle('lb-stack', stack);
+      b.style.setProperty('--lbz', stack ? 1 : Math.min(1, (window.innerWidth - 16) / w, (window.innerHeight - 70) / h));
     });
   }
   layout();
@@ -101,8 +134,7 @@
 
   // ---- Sketchbook collages (Wix Freestyle gallery): every picture can be dragged within its own collage and stays where it is
   //      dropped; the grabbed picture comes to the front. A click (or tap) without dragging opens the picture large.
-  //      Mouse/pen: a drag starts once the pointer moves 5 px. Touch: hold the picture briefly (220 ms), then drag, so a normal
-  //      swipe over the collage still scrolls the page; a quick tap opens the picture. ----
+  //      A drag starts once the pointer or finger moves 5 px; a click or tap without moving opens the picture. ----
   var fsTop = 100, viewer = null, viewerFrom = null;
   // shared large view (Sketchbook pictures, Photography photos): whole picture, original aspect ratio, as large as the screen allows
   function openViewer(img, src) {
@@ -174,24 +206,18 @@
     img.addEventListener('pointermove', function (e) { if (e.pointerType !== 'touch') move(e.clientX, e.clientY); });
     img.addEventListener('pointerup', function (e) { if (e.pointerType !== 'touch' && start) end(true); });
     img.addEventListener('lostpointercapture', function (e) { if (e.pointerType !== 'touch' && start) end(false); });
-    // touch: long press starts the drag; moving before that is a scroll; a quick tap opens the picture
-    var t0 = null;
+    // touch (owner, 8 Dec 2026: no more long press): a finger on a picture drags it as soon as it moves (css touch-action:none
+    // on the pictures, so the page does not scroll); a tap without moving opens the picture. A swipe that starts beside the
+    // pictures scrolls the page as usual.
     img._touch = {
-      start: function (t) {
-        t0 = { x: t.clientX, y: t.clientY, tap: true };
-        timer = setTimeout(function () { timer = null; t0.tap = false; begin(t0.x, t0.y); moved = true; img.classList.add('dragging'); }, 220);
-      },
-      move: function (e, p) {
-        if (start) { if (e.cancelable) e.preventDefault(); move(p.clientX, p.clientY); }
-        else if (t0 && Math.abs(p.clientX - t0.x) + Math.abs(p.clientY - t0.y) > 8) { clearTimeout(timer); timer = null; t0.tap = false; }
-      },
+      start: function (t) { begin(t.clientX, t.clientY); },
+      move: function (e, p) { if (start) { if (e.cancelable) e.preventDefault(); move(p.clientX, p.clientY); } },
       end: function (e) {
-        var tap = t0 && t0.tap; t0 = null;
-        if (start) { end(false); return; }
-        clearTimeout(timer); timer = null;
+        if (!start) return;
+        var tap = !moved; end(false);
         if (tap) { if (e.cancelable) e.preventDefault(); openViewer(img); }   // preventDefault: no emulated mouse click afterwards
       },
-      cancel: function () { t0 = null; end(false); }
+      cancel: function () { end(false); }
     };
   });
   // touch is handled per collage: the picture under the finger is the one drawn on top at that point (the browser's own touch

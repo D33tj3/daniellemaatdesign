@@ -79,7 +79,18 @@ h1, h2, h3, h4, h5, h6, p, figure { margin: 0; }
   .menu > li > a[aria-current="page"] { color: #116DFF; }
   .menu > li:hover > a, .menu > li:focus-within > a { color: #116DFF; }
   .sub, .has-sub:hover > .sub, .has-sub:focus-within > .sub { display: none; }
+  /* the game pages (owner, 8 Dec 2026: not reachable from the phone menu before): the arrow next to Games opens the list;
+     open from the start on a game page */
+  .has-sub > a { display: inline-block; vertical-align: middle; }
+  .sub-toggle { display: inline-block; vertical-align: middle; position: relative; width: 44px; height: 44px; margin-left: 2px; border: 0; padding: 0; background: none; cursor: pointer; }
+  .sub-toggle::before { content: ""; position: absolute; left: 15px; top: 12px; width: 11px; height: 11px; border-right: 2px solid #000; border-bottom: 2px solid #000; transform: rotate(45deg); transition: transform .2s; }
+  .has-sub.open .sub-toggle::before { transform: translateY(6px) rotate(-135deg); }
+  .has-sub.open > .sub { display: block; position: static; width: auto; padding: 0 0 12px; background: none; }
+  .sub a { line-height: 44px; font-size: 18px; letter-spacing: 0; color: #444; }
+  .sub a[aria-current="page"] { color: #116DFF; }
 }
+.sub-toggle { display: none; }
+@media (max-width: 999px) { .sub-toggle { display: inline-block; } }
 
 /* ---------- footer ---------- */
 .site-footer { position: relative; background: #000; color: #fff; height: 527px; overflow: hidden; }
@@ -215,8 +226,21 @@ a.lk { z-index: 5; }
 .gal-prev:hover, .gal-next:hover, .lbs-prev:hover, .lbs-next:hover { background: rgba(0,0,0,.6); }
 @media (max-width: 999px) {
   .lay-d { display: none; }
-  .lay-m { display: block; width: 320px; height: calc(var(--ph) * 1px); margin: 0 auto; zoom: var(--z, 1); }
+  /* margin-bottom -1px: at fractional zoom factors the layer ended a sub-pixel above the footer and a hairline of the page
+     background showed between the bottom divider and the (black) footer; the footer now overlaps the layer by 1 px */
+  .lay-m { display: block; width: 320px; height: calc(var(--ph) * 1px); margin: 0 auto -1px; zoom: var(--z, 1); }
 }
+/* mobile polish (owner, 8 Dec 2026): a group of desktop elements placed in the mobile layer (Games banners, Gallery frames,
+   Illustration artworks), zoomed as a whole so artwork, frame and hover state stay together */
+.grp-in { position: relative; }
+/* slider galleries on a phone: one row of whole pictures, swipe or arrows */
+.lay-m .gal.row .gal-in { scroll-snap-type: x mandatory; }
+.lay-m .gal.row .gi { scroll-snap-align: start; }
+/* a video whose autoplay the browser blocked (iOS Low Power Mode, data saver): a play button over it (js/site.js) */
+.vplay { position: absolute; inset: 0; z-index: 6; border: 0; padding: 0; background: rgba(0, 0, 0, .15); cursor: pointer; }
+.vplay::before { content: ""; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(0, 0, 0, .6); box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+.vplay::after { content: ""; position: absolute; left: 50%; top: 50%; margin: -12px 0 0 -7px; border-style: solid; border-width: 12px 0 12px 20px; border-color: transparent transparent transparent #fff; }
+.lay .n.vplay { background: rgba(0, 0, 0, .15); }
 /* lightboxes */
 .lb { padding: 0; border: 0; background: transparent; overflow: visible; max-width: none; max-height: none; }
 .lb::backdrop { background: rgba(0, 0, 0, .6); }
@@ -225,12 +249,27 @@ a.lk { z-index: 5; }
 .lbs img { width: 100%; height: 100%; padding: 5px; box-sizing: border-box; object-fit: contain; display: block; }
 .lbs img[hidden] { display: none; }
 .lbs-count { position: absolute; right: 8px; bottom: 6px; z-index: 3; color: #fff; font: 13px Arial, sans-serif; text-shadow: 0 0 3px #000; }
+/* lightboxes on a phone (owner, 8 Dec 2026): a wide desktop lightbox (Freelance projects) shrunk to the screen made its text
+   about 5 px; it becomes a column instead (js/site.js adds .lb-stack): background, title, text, slideshow, buttons */
+@media (max-width: 999px) {
+  .lb:has(.lb-stack) { width: calc(100vw - 16px); max-height: calc(100dvh - 24px); margin: auto; overflow-y: auto; overscroll-behavior: contain; }
+  .lb-box.lb-stack { zoom: 1; width: auto !important; height: auto !important; display: flex; flex-direction: column; gap: 14px; padding: 58px 18px 20px; }
+  .lb-stack > .n { position: relative; left: auto; top: auto; width: auto; height: auto; rotate: none; }
+  .lb-stack > .bx:first-child { position: absolute; inset: 0; width: auto; height: auto; }
+  .lb-stack > .t h2 { --k: .72; }
+  .lb-stack > .t p { --k: 1.08; }
+  .lb-stack > .lbs { height: min(62vh, 520px); flex: none; }
+  .lb-stack > .btn { align-self: flex-start; min-width: 140px; height: 46px; padding: 0 16px; }
+  .lb:has(.lb-stack) .lb-x { top: 8px; right: 8px; z-index: 10; width: 44px; height: 44px; font-size: 40px; text-shadow: 0 0 6px #000; }
+}
 
 /* Wix theme colour classes used in imported rich text (site theme, archive/pages/*/desktop.json themeVars) */
 .color_1{color:rgb(255,255,255)} .color_2{color:rgb(0,0,0)} .color_3{color:rgb(237,28,36)} .color_4{color:rgb(0,136,203)} .color_5{color:rgb(255,203,5)} .color_6{color:rgb(114,114,114)} .color_7{color:rgb(176,176,176)} .color_8{color:rgb(255,255,255)} .color_9{color:rgb(114,114,114)} .color_10{color:rgb(176,176,176)} .color_11{color:rgb(255,255,255)} .color_12{color:rgb(232,230,230)} .color_13{color:rgb(199,199,199)} .color_14{color:rgb(89,89,89)} .color_15{color:rgb(0,0,0)} .color_16{color:rgb(229,240,254)} .color_17{color:rgb(200,224,254)} .color_18{color:rgb(0,87,225)} .color_19{color:rgb(0,58,150)} .color_20{color:rgb(0,29,75)} .color_21{color:rgb(249,197,180)} .color_22{color:rgb(243,167,143)} .color_23{color:rgb(237,88,41)} .color_24{color:rgb(158,59,27)} .color_25{color:rgb(79,29,14)} .color_26{color:rgb(210,172,247)} .color_27{color:rgb(186,131,240)} .color_28{color:rgb(128,21,232)} .color_29{color:rgb(85,14,155)} .color_30{color:rgb(43,7,77)} .color_31{color:rgb(177,211,187)} .color_32{color:rgb(127,168,139)} .color_33{color:rgb(64,124,81)} .color_34{color:rgb(43,83,54)} .color_35{color:rgb(21,41,27)} .color_36{color:rgb(255,255,255)} .color_37{color:rgb(0,0,0)} .color_38{color:rgb(232,230,230)} .color_39{color:rgb(199,199,199)} .color_40{color:rgb(89,89,89)} .color_41{color:rgb(0,87,225)} .color_42{color:rgb(47,46,46)} .color_43{color:rgb(0,0,0)} .color_44{color:rgb(222,219,205)} .color_45{color:rgb(0,0,0)} .color_46{color:rgb(0,0,0)} .color_47{color:rgb(0,0,0)} .color_48{color:rgb(0,87,225)} .color_49{color:rgb(0,87,225)} .color_50{color:rgb(255,255,255)} .color_51{color:rgb(255,255,255)} .color_52{color:rgb(0,87,225)} .color_53{color:rgb(0,87,225)} .color_54{color:rgb(199,199,199)} .color_55{color:rgb(199,199,199)} .color_56{color:rgb(255,255,255)} .color_57{color:rgb(255,255,255)} .color_58{color:rgb(0,87,225)} .color_59{color:rgb(0,87,225)} .color_60{color:rgb(0,87,225)}
 
 /* legacy Freestyle gallery (Sketchbook): pictures can be dragged within their own collage; a click opens the picture large */
 .fs{overflow:visible} .fs img{position:absolute;object-fit:cover;max-width:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+/* touch: a finger on a picture drags it at once (owner, 8 Dec 2026); the page scrolls when the swipe starts beside the pictures */
+@media (pointer: coarse) { .fs img{touch-action:none} }
 .fs img.dragging{cursor:grabbing}
 .fs img:focus-visible{outline:3px solid #116DFF;outline-offset:2px}
 .fsv{padding:0;border:0;background:transparent;width:100vw;height:100vh;max-width:100vw;max-height:100vh;overflow:hidden}
