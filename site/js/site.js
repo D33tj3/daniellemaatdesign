@@ -203,6 +203,15 @@
       img.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openViewer(img, img.getAttribute('data-full')); } });
     });
   });
+  // a picture that is picked up goes on top of the others; the stacking numbers are renumbered from 11 in the same order, so
+  // they stay below the sticky header and its phone menu (z-index 50) however often pictures are moved (owner, 14 Dec 2026:
+  // the count started at 100 and pictures ended up over the menu)
+  function restack(img) {
+    var lay = img.closest('.lay') || doc;
+    [].slice.call(lay.querySelectorAll('.fs img')).filter(function (i) { return i.style.zIndex; })
+      .sort(function (a, b) { return a.style.zIndex - b.style.zIndex; })
+      .forEach(function (i, k) { i.style.zIndex = 11 + k; });
+  }
   doc.querySelectorAll('.fs img').forEach(function (img) {
     img.draggable = false;
     img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-label', 'Sketch: open large');
@@ -220,7 +229,7 @@
     }
     function begin(x, y) {
       start = { x: x, y: y, l: parseFloat(img.style.left) || 0, t: parseFloat(img.style.top) || 0, z: zoomOf(img), lim: limits() };
-      moved = false; img.style.zIndex = ++fsTop;
+      moved = false; img.style.zIndex = ++fsTop; restack(img);
     }
     function move(x, y) {
       if (!start) return;
@@ -275,6 +284,7 @@
   // ---- texts: substitute fonts can be wider than Wix's. One-line texts (.t1) and words wider than their box are shrunk
   //      (via --k) to the original box width ----
   function fitLines() {
+    doc.documentElement.classList.add('fitting');   // icons after a text (.ig-l) do not count
     doc.querySelectorAll('.lay .t, .lb .t').forEach(function (el) {
       el.style.removeProperty('--k');
       var w = el.clientWidth, cw = el.scrollWidth;
@@ -282,6 +292,7 @@
       var k = parseFloat(getComputedStyle(el).getPropertyValue('--k')) || 1;
       el.style.setProperty('--k', (k * w / cw).toFixed(4));
     });
+    doc.documentElement.classList.remove('fitting');
   }
   // buttons (labels in a substitute font): shrink font size and letter spacing until the label fits the button
   function fitButtons() {

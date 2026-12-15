@@ -331,3 +331,10 @@ a.lk { z-index: 5; }
 /* Gallery: a frame and its artwork share one container that rocks as a whole (js/site.js) */
 .frm-g { position: absolute; inset: 0; pointer-events: none; }
 .frm-g > * { pointer-events: auto; }
+/* Photography (owner, round 3): Instagram icon after "As seen on my Insta!", in the text's own colour; a larger tap area around it.
+   Above the title picture whose box reaches over this line on phones. Left out of the text-fitting measurement (html.fitting) so the text keeps its size */
+.ig-l { position: relative; z-index: 3; display: inline-block; width: 0.95em; height: 0.95em; margin-left: 0.35em; vertical-align: -0.1em; color: inherit; }
+.ig-l svg { display: block; width: 100%; height: 100%; }
+.ig-l::before { content: ''; position: absolute; inset: -10px; }
+.ig-l:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; border-radius: 3px; }
+.fitting .ig-l { display: none; }
